@@ -6,6 +6,14 @@ weighted decision combines their final scores into a buy, hold, or sell signal.
 The dashboard shows the decision, agent scores, debate transcript, and saved
 forecast history.
 
+## Hosted demo
+
+[Open the dashboard](https://financial-forecasting-multi-agent.onrender.com/dashboard/) · [API docs](https://financial-forecasting-multi-agent.onrender.com/docs)
+
+The demo runs on Render's free tier and may take a moment to wake up. It
+shows an illustrative forecast while OpenRouter is unconfigured. Forecast
+history uses local SQLite storage and can reset on a restart.
+
 ## Quick start
 
 You'll need Python 3.12, Node.js 20.19+ or 22.12+, and an
