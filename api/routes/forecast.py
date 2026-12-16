@@ -37,6 +37,9 @@ def run_forecast(request: ForecastRequest) -> ForecastResponse:
     logger.info("POST /forecast | ticker={} | model={} | rounds={}", 
                 request.ticker, request.model, request.rounds)
     
+    if settings.active_llm_provider == "gemini" and not settings.gemini_api_key.get_secret_value().strip():
+        raise HTTPException(status_code=503, detail="Gemini requires GEMINI_API_KEY in the backend environment.")
+
     try:
         engine = DebateEngine()
         result = engine.run(
@@ -60,7 +63,7 @@ def run_forecast(request: ForecastRequest) -> ForecastResponse:
             pred_id = db.save_prediction(
                 ticker=request.ticker,
                 result_dict=result_dict,
-                model_used=request.model or settings.ollama_model,
+                model_used=request.model or settings.default_llm_model,
                 rounds=result.final_decision.debate_rounds_completed,
                 duration_seconds=result.total_duration_seconds,
             )
@@ -115,7 +118,7 @@ def run_debate(request: DebateRequest):
 
     try:
         rounds = request.rounds or settings.debate_rounds
-        model = request.model or settings.ollama_model
+        model = request.model or settings.default_llm_model
 
         graph = build_debate_graph(rounds)
         initial_state: DebateState = {

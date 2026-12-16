@@ -136,7 +136,12 @@ function App() {
     setMenu(false)
   }
 
-  const backendStatus = health === null ? 'Checking API' : health === false ? 'API unavailable' : health.ollama_status === 'connected' ? 'Ollama connected' : 'Ollama unavailable'
+  const provider = health?.llm_provider === 'gemini' ? 'Gemini' : 'Ollama'
+  const llmStatus = health?.llm_status || health?.ollama_status
+  const providerReady = llmStatus === 'configured' || llmStatus === 'connected'
+  const backendStatus = health === null ? 'Checking API' : health === false ? 'API unavailable'
+    : llmStatus === 'configured' ? 'Gemini configured' : llmStatus === 'missing_key' ? 'Gemini key required'
+    : llmStatus === 'connected' ? 'Ollama connected' : 'Ollama unavailable'
   return <div className="shell">
     <aside className={menu ? 'sidebar menu-open' : 'sidebar'}>
       <div className="brand"><div className="brand-mark"><Activity size={23} /></div><span>Market Debate<small>Financial forecasting</small></span></div>
@@ -147,13 +152,13 @@ function App() {
       <div className="sidebar-footer"><a href="/docs" target="_blank" rel="noreferrer"><Code2 size={17} /> API documentation <ArrowUpRight size={13} /></a></div>
     </aside>
     <div className="workspace">
-      <header className="topbar"><button className="menu-button" onClick={() => setMenu(!menu)} aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu}>{menu ? <X size={20} /> : <Menu size={20} />}</button><span>{view === 'overview' ? 'Forecast overview' : 'Forecast history'}</span><span className="connection" role="status"><i className={health?.ollama_status === 'connected' ? 'connected' : ''} />{backendStatus}</span></header>
+      <header className="topbar"><button className="menu-button" onClick={() => setMenu(!menu)} aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu}>{menu ? <X size={20} /> : <Menu size={20} />}</button><span>{view === 'overview' ? 'Forecast overview' : 'Forecast history'}</span><span className="connection" role="status"><i className={providerReady ? 'connected' : ''} />{backendStatus}</span></header>
       <main>
         <div className="intro"><h1>{view === 'overview' ? 'Forecast overview' : 'Forecast history'}</h1><p>{view === 'overview' ? 'Compare bullish, bearish, and neutral perspectives on a stock.' : 'Review forecasts saved by the analysis engine.'}</p></div>
         {view === 'history' ? <History /> : <>
           <form className="forecast-form" onSubmit={runForecast}>
             <label>Stock ticker<input value={ticker} onChange={event => setTicker(event.target.value.toUpperCase())} required maxLength={10} placeholder="e.g. AAPL" /></label>
-            <label>Ollama model<input value={model} onChange={event => setModel(event.target.value)} placeholder={health?.model || 'Default model'} /></label>
+            <label>{provider} model<input value={model} onChange={event => setModel(event.target.value)} placeholder={health?.model || 'Default model'} /></label>
             <label>Debate rounds<select value={rounds} onChange={event => setRounds(Number(event.target.value))}>{[1, 2, 3].map(round => <option key={round} value={round}>{round} {round === 1 ? 'round' : 'rounds'}</option>)}</select></label>
             <button className="primary" disabled={pending || !ticker.trim()}>{pending ? 'Running…' : 'Run forecast'} <ArrowRight size={17} /></button>
           </form>

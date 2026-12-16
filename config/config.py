@@ -14,7 +14,7 @@ import os
 from pathlib import Path
 from typing import List, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -60,6 +60,20 @@ class Settings(BaseSettings):
     )
     ollama_timeout: int = Field(default=120, description="LLM request timeout in seconds")
     ollama_num_predict: int = Field(default=2048, description="Max tokens to generate")
+
+    llm_provider: Literal["auto", "gemini", "ollama"] = "auto"
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: str = "gemini-2.5-flash"
+
+    @property
+    def active_llm_provider(self) -> Literal["gemini", "ollama"]:
+        if self.llm_provider != "auto":
+            return self.llm_provider
+        return "gemini" if self.gemini_api_key.get_secret_value().strip() else "ollama"
+
+    @property
+    def default_llm_model(self) -> str:
+        return self.gemini_model if self.active_llm_provider == "gemini" else self.ollama_model
 
     # ── Optional External API Keys ────────────────────────────────────────────
     alpha_vantage_api_key: str = Field(default="", description="Alpha Vantage API key")

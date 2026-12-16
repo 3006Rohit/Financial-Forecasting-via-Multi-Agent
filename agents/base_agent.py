@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from config.config import settings
+from services.gemini import generate_text
 from utils.helpers import extract_json_from_text, format_currency, validate_agent_response, with_retry
 from utils.logger import get_logger
 
@@ -56,7 +57,7 @@ class BaseAgent(ABC):
     OLLAMA_GENERATE_URL: str = ""  # Set at __init__
 
     def __init__(self, model: str = None) -> None:
-        self.model = model or settings.ollama_model
+        self.model = model or settings.default_llm_model
         self.OLLAMA_GENERATE_URL = f"{settings.ollama_base_url}/api/generate"
         logger.info("Initialised {} with model={}", self.name, self.model)
 
@@ -115,7 +116,7 @@ class BaseAgent(ABC):
         prompt = self.build_prompt(market_context, debate_history, round_number)
 
         start = time.time()
-        raw = self._call_ollama(prompt, temperature)
+        raw = self._generate(prompt, temperature)
         latency_ms = (time.time() - start) * 1000
 
         parsed = extract_json_from_text(raw)
@@ -123,7 +124,7 @@ class BaseAgent(ABC):
         # Retry with temperature=0 if JSON parse fails
         if parsed is None:
             logger.warning("{} returned non-JSON. Retrying with temp=0.", self.name)
-            raw = self._call_ollama(prompt, temperature=0.0)
+            raw = self._generate(prompt, temperature=0.0)
             parsed = extract_json_from_text(raw)
 
         if parsed is None or not validate_agent_response(parsed, self.required_keys):
@@ -133,6 +134,18 @@ class BaseAgent(ABC):
         return self._build_response(parsed, raw, round_number, latency_ms)
 
     # ── LLM Communication ─────────────────────────────────────────────────────
+
+    def _generate(self, prompt: str, temperature: float) -> str:
+        if settings.active_llm_provider == "gemini":
+            return generate_text(
+                prompt,
+                model=self.model,
+                temperature=temperature,
+                max_tokens=8192,
+                timeout=settings.ollama_timeout,
+                json_output=True,
+            )
+        return self._call_ollama(prompt, temperature)
 
     @with_retry(max_attempts=3, min_wait=2.0, max_wait=15.0, exceptions=(requests.RequestException,))
     def _call_ollama(self, prompt: str, temperature: float = 0.6) -> str:

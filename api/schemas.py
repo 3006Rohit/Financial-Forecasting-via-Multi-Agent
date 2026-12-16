@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field, field_validator
 class ForecastRequest(BaseModel):
     """Request body for POST /forecast"""
     ticker: str = Field(..., description="Stock ticker symbol", min_length=1, max_length=10, examples=["AAPL"])
-    model: Optional[str] = Field(None, description="Ollama model name. Defaults to config value.")
+    model: Optional[str] = Field(None, description="Model ID for the configured provider. Defaults to config value.")
     rounds: Optional[int] = Field(None, description="Debate rounds (1-3). Defaults to config value.", ge=1, le=3)
 
     @field_validator("ticker")
@@ -30,7 +30,7 @@ class DebateRequest(BaseModel):
     """Request body for POST /debate (debate-only, assumes data already collected)"""
     ticker: str = Field(..., description="Stock ticker symbol")
     market_context: Dict[str, Any] = Field(..., description="Pre-collected market context dict")
-    model: Optional[str] = Field(None, description="Ollama model name")
+    model: Optional[str] = Field(None, description="Model ID for the configured provider")
     rounds: Optional[int] = Field(None, description="Debate rounds", ge=1, le=3)
 
     @field_validator("ticker")
@@ -145,6 +145,8 @@ class APIStatusResponse(BaseModel):
     status: str
     version: str
     ollama_status: str
+    llm_provider: str
+    llm_status: str
     model: str
     database_status: str
     cache_stats: Dict[str, Any]

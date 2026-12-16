@@ -6,7 +6,7 @@ Sentiment analysis service for financial news.
 Methods:
   1. VADER — rule-based, fast, no model download (default)
   2. FinBERT — transformer model optimised for finance (optional)
-  3. Ollama LLM — uses the configured local model for nuanced analysis
+  3. Configured LLM — uses Gemini or Ollama for nuanced analysis
 
 Each article gets a sentiment label (POSITIVE/NEGATIVE/NEUTRAL),
 a score (-1 to +1), and a confidence (0 to 1).
@@ -22,6 +22,7 @@ from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 import requests
 
 from config.config import settings
+from services.gemini import generate_text
 from services.news import NewsArticle
 from utils.helpers import safe_float, with_retry, utc_now_str
 from utils.logger import get_logger
@@ -53,7 +54,7 @@ class SentimentService:
     Pipeline:
       1. VADER scores every article (fast, no internet)
       2. FinBERT re-scores articles if USE_FINBERT=true
-      3. Ollama generates a brief natural-language sentiment summary
+      3. The configured LLM generates a brief natural-language sentiment summary
     """
 
     def __init__(self) -> None:
@@ -65,8 +66,9 @@ class SentimentService:
         self.use_finbert = settings.use_finbert
 
         logger.info(
-            "SentimentService initialised | VADER: ✓ | FinBERT: {} | Ollama: ✓",
+            "SentimentService initialised | VADER: ✓ | FinBERT: {} | LLM: {}",
             "✓" if self.use_finbert else "✗ (disabled in config)",
+            settings.active_llm_provider,
         )
 
     # ── Public API ────────────────────────────────────────────────────────────
@@ -241,7 +243,7 @@ class SentimentService:
 
     @with_retry(max_attempts=2)
     def _llm_summary(self, articles: List[NewsArticle], ticker: str) -> str:
-        """Generate a 2-3 sentence sentiment summary using the local Ollama LLM."""
+        """Generate a 2-3 sentence sentiment summary using the configured LLM."""
         headlines = "\n".join(
             f"- {a.title} [{a.sentiment}]" for a in articles[:8]
         )
@@ -253,6 +255,10 @@ class SentimentService:
             f"Sentiment Summary:"
         )
         try:
+            if settings.active_llm_provider == "gemini":
+                return generate_text(
+                    prompt, model=settings.gemini_model, temperature=0.3, max_tokens=2048, timeout=30,
+                ).strip()
             resp = requests.post(
                 f"{settings.ollama_base_url}/api/generate",
                 json={

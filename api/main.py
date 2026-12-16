@@ -50,7 +50,12 @@ logger = get_logger(__name__)
 async def lifespan(app: FastAPI):
     """Application startup and shutdown events."""
     logger.info("🚀 Starting Multi-Agent Debate System API v{}", settings.app_version)
-    logger.info("   Model: {} | Rounds: {}", settings.ollama_model, settings.debate_rounds)
+    logger.info("   Model: {} | Rounds: {}", settings.default_llm_model, settings.debate_rounds)
+    if settings.active_llm_provider == "gemini":
+        logger.info("Gemini is the configured LLM provider.")
+        yield
+        return
+
     # Verify Ollama is reachable
     try:
         resp = requests.get(f"{settings.ollama_base_url}/api/tags", timeout=5)
@@ -120,12 +125,17 @@ app.include_router(history_routes.router, tags=["History"])
 def health_check():
     """Return API status, Ollama connectivity, and cache stats."""
     # Check Ollama
-    ollama_status = "disconnected"
-    try:
-        resp = requests.get(f"{settings.ollama_base_url}/api/tags", timeout=5)
-        ollama_status = "connected" if resp.ok else f"error:{resp.status_code}"
-    except Exception as exc:
-        ollama_status = f"error:{exc}"
+    provider = settings.active_llm_provider
+    ollama_status = "disabled"
+    if provider == "gemini":
+        llm_status = "configured" if settings.gemini_api_key.get_secret_value().strip() else "missing_key"
+    else:
+        try:
+            resp = requests.get(f"{settings.ollama_base_url}/api/tags", timeout=5)
+            ollama_status = "connected" if resp.ok else f"error:{resp.status_code}"
+        except requests.RequestException:
+            ollama_status = "disconnected"
+        llm_status = ollama_status
 
     # Check DB
     db_status = "ok"
@@ -138,7 +148,9 @@ def health_check():
         status="ok",
         version=settings.app_version,
         ollama_status=ollama_status,
-        model=settings.ollama_model,
+        llm_provider=provider,
+        llm_status=llm_status,
+        model=settings.default_llm_model,
         database_status=db_status,
         cache_stats=get_cache_stats(),
     )

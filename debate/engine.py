@@ -76,7 +76,7 @@ class DebateEngine:
         self.sentiment_service = SentimentService()
         self.indicator_calc = TechnicalIndicators()
         self.signal_gen = SignalGenerator()
-        logger.info("DebateEngine initialised | model={}", settings.ollama_model)
+        logger.info("DebateEngine initialised | model={}", settings.default_llm_model)
 
     def run(
         self,
@@ -89,14 +89,14 @@ class DebateEngine:
 
         Args:
             ticker: Stock symbol (e.g., "AAPL").
-            model:  Ollama model name. Defaults to settings.ollama_model.
+            model:  Model ID for the configured provider. Defaults to settings.default_llm_model.
             rounds: Number of debate rounds. Defaults to settings.debate_rounds.
 
         Returns:
             DebateResult with all data and final decision.
         """
         ticker = ticker.upper().strip()
-        model = model or settings.ollama_model
+        model = model or settings.default_llm_model
         rounds = rounds or settings.debate_rounds
 
         result = DebateResult(ticker=ticker)

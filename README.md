@@ -422,3 +422,15 @@ http://localhost:8000/docs for the API. For frontend development, run
 `npm run dev` in `frontend` and open http://localhost:5173/dashboard/.
 Vite proxies API calls to port 8000 by default. Set `FORECAST_API_URL` when
 starting Vite to point it at another backend.
+
+### Run the debate with hosted Gemini
+
+Create a key in [Google AI Studio](https://aistudio.google.com/apikey) and set
+`LLM_PROVIDER=gemini` and `GEMINI_API_KEY` in the backend's local `.env`.
+Restart FastAPI so it reads the new configuration. The default model is
+`gemini-2.5-flash`. Set `GEMINI_MODEL` to another available Gemini model ID
+as needed. Start with one debate round to reduce quota usage.
+
+Forecasts send market evidence, headlines, and prior debate summaries to
+Gemini. The credential stays on the backend. Gemini mode does not require an
+Ollama server.
