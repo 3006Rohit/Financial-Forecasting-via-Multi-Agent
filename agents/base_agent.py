@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from config.config import settings
-from utils.helpers import extract_json_from_text, validate_agent_response, with_retry
+from utils.helpers import extract_json_from_text, format_currency, validate_agent_response, with_retry
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -242,12 +242,12 @@ TECHNICAL INDICATORS:
 FUNDAMENTALS:
   PE Ratio: {fund.get('pe_ratio', 'N/A')} | PEG: {fund.get('peg_ratio', 'N/A')} | P/B: {fund.get('pb_ratio', 'N/A')}
   EPS (TTM): ${fund.get('eps_ttm', 'N/A')} | Forward EPS: ${fund.get('eps_forward', 'N/A')}
-  Revenue: ${fund.get('revenue_ttm', 'N/A'):,} | Revenue Growth: {fund.get('revenue_growth_yoy_pct', 'N/A')}%
-  Net Income: ${fund.get('net_income', 'N/A'):,}
+  Revenue: {format_currency(fund.get('revenue_ttm'), decimals=0)} | Revenue Growth: {fund.get('revenue_growth_yoy_pct', 'N/A')}%
+  Net Income: {format_currency(fund.get('net_income'), decimals=0)}
   Profit Margin: {fund.get('profit_margin_pct', 'N/A')}% | Operating Margin: {fund.get('operating_margin_pct', 'N/A')}%
   ROE: {fund.get('roe_pct', 'N/A')}% | ROA: {fund.get('roa_pct', 'N/A')}%
   Debt/Equity: {fund.get('debt_to_equity', 'N/A')} | Current Ratio: {fund.get('current_ratio', 'N/A')}
-  Free Cash Flow: ${fund.get('free_cash_flow', 'N/A'):,}
+  Free Cash Flow: {format_currency(fund.get('free_cash_flow'), decimals=0)}
   Dividend Yield: {fund.get('dividend_yield_pct', 'N/A')}%
   Beta: {fund.get('beta', 'N/A')}
 

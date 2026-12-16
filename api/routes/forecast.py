@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 
 from api.schemas import ForecastRequest, ForecastResponse, DebateRequest
 from debate.engine import DebateEngine
+from config.config import settings
 from database.db import db
 from utils.logger import get_logger
 
@@ -27,7 +28,7 @@ router = APIRouter()
     description="Collect market data, run 3-agent debate, and return investment recommendation.",
     tags=["Analysis"],
 )
-async def run_forecast(request: ForecastRequest) -> ForecastResponse:
+def run_forecast(request: ForecastRequest) -> ForecastResponse:
     """
     Full pipeline: data collection → technical analysis → sentiment → AI debate → decision.
     
@@ -59,8 +60,8 @@ async def run_forecast(request: ForecastRequest) -> ForecastResponse:
             pred_id = db.save_prediction(
                 ticker=request.ticker,
                 result_dict=result_dict,
-                model_used=request.model or "llama3.2",
-                rounds=request.rounds or 3,
+                model_used=request.model or settings.ollama_model,
+                rounds=result.final_decision.debate_rounds_completed,
                 duration_seconds=result.total_duration_seconds,
             )
         except Exception as db_exc:
@@ -100,7 +101,7 @@ async def run_forecast(request: ForecastRequest) -> ForecastResponse:
     description="Run the AI debate given a pre-collected market_context dict.",
     tags=["Analysis"],
 )
-async def run_debate(request: DebateRequest):
+def run_debate(request: DebateRequest):
     """
     Debate-only endpoint. Requires a market_context dict to be provided.
     Useful when you've already collected data and just want fresh agent opinions.

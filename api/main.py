@@ -23,11 +23,13 @@ from __future__ import annotations
 
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import requests
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from api.routes import forecast as forecast_routes
 from api.routes import technical as technical_routes
@@ -115,7 +117,7 @@ app.include_router(history_routes.router, tags=["History"])
     summary="API health check",
     tags=["System"],
 )
-async def health_check():
+def health_check():
     """Return API status, Ollama connectivity, and cache stats."""
     # Check Ollama
     ollama_status = "disconnected"
@@ -161,6 +163,12 @@ async def global_exception_handler(request: Request, exc: Exception):
         status_code=500,
         content={"detail": "Internal server error", "error": str(exc)},
     )
+
+
+# Serve the compiled React app from the same origin as the API.
+dashboard_dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+if (dashboard_dist / "index.html").is_file():
+    app.mount("/dashboard", StaticFiles(directory=dashboard_dist, html=True), name="dashboard")
 
 
 # ── CLI Entry Point ────────────────────────────────────────────────────────────

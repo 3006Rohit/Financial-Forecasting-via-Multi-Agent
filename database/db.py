@@ -254,25 +254,17 @@ class DatabaseManager:
 
     def get_statistics(self) -> Dict[str, Any]:
         """Return aggregate statistics for the history tab."""
+        count = func.count(predictions.c.id)
+        query = select(
+            count,
+            count.filter(predictions.c.investment_signal.in_(["BUY", "STRONG BUY"])),
+            count.filter(predictions.c.investment_signal.in_(["SELL", "STRONG SELL"])),
+            func.coalesce(func.avg(predictions.c.overall_score), 50.0),
+            count.filter(predictions.c.prediction_correct.is_(True)),
+            count.filter(predictions.c.prediction_correct.is_not(None)),
+        )
         with self._conn() as conn:
-            total = conn.execute(func.count(predictions.c.id)).scalar() or 0
-            buy_count = conn.execute(
-                func.count(predictions.c.id).filter(
-                    predictions.c.investment_signal.in_(["BUY", "STRONG BUY"])
-                )
-            ).scalar() or 0
-            sell_count = conn.execute(
-                func.count(predictions.c.id).filter(
-                    predictions.c.investment_signal.in_(["SELL", "STRONG SELL"])
-                )
-            ).scalar() or 0
-            avg_score = conn.execute(func.avg(predictions.c.overall_score)).scalar() or 50.0
-            correct = conn.execute(
-                func.count(predictions.c.id).filter(predictions.c.prediction_correct == True)
-            ).scalar() or 0
-            with_outcome = conn.execute(
-                func.count(predictions.c.id).filter(predictions.c.prediction_correct.is_not(None))
-            ).scalar() or 0
+            total, buy_count, sell_count, avg_score, correct, with_outcome = conn.execute(query).one()
 
         accuracy = (correct / with_outcome * 100) if with_outcome > 0 else None
 

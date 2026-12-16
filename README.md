@@ -395,3 +395,30 @@ MIT License — see [LICENSE](LICENSE) for details.
 ## Disclaimer
 
 ⚠️ **This tool is for educational and research purposes only. It does not constitute financial advice. Always consult a qualified financial advisor before making investment decisions.**
+
+## React dashboard
+
+The React dashboard uses the FastAPI forecast, history, and health endpoints.
+An illustrative example is labeled on screen until a live forecast completes.
+
+1. Set up the Python dependencies and Ollama model using the Quick Start above.
+2. Build the frontend with Node.js 20.19+ or 22.12+.
+
+   ```sh
+   cd frontend
+   npm ci
+   npm run build
+   cd ..
+   ```
+
+3. Start FastAPI from the repository root.
+
+   ```sh
+   python -m uvicorn api.main:app --port 8000
+   ```
+
+Open http://localhost:8000/dashboard/ for the dashboard or
+http://localhost:8000/docs for the API. For frontend development, run
+`npm run dev` in `frontend` and open http://localhost:5173/dashboard/.
+Vite proxies API calls to port 8000 by default. Set `FORECAST_API_URL` when
+starting Vite to point it at another backend.
