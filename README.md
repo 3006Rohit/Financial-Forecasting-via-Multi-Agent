@@ -431,14 +431,15 @@ and configure the backend's local `.env`.
 ```dotenv
 LLM_PROVIDER=openrouter
 OPENROUTER_API_KEY=your_openrouter_api_key
-OPENROUTER_MODEL=google/gemma-4-31b-it:free
+OPENROUTER_MODEL=nvidia/nemotron-3.5-super-vl:free
 ```
 
 Restart FastAPI and choose one debate round for the first forecast. OpenRouter
 mode accepts only model IDs ending in `:free` and has no paid fallback. The key
 stays on the backend. Free models have usage limits and can change. If a free
 model becomes unavailable, choose another [free model](https://openrouter.ai/models?pricing=free)
-with JSON response support.
+with JSON response support. The default Nemotron model uses a strict response
+schema for the debate agents and disables separate reasoning output.
 
 ### Run the debate with hosted Gemini
 

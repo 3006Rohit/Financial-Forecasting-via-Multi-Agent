@@ -23,7 +23,7 @@ import requests
 
 from config.config import settings
 from services.gemini import generate_text
-from services.openrouter import generate_text as generate_openrouter_text
+from services.openrouter import NEMOTRON_MODEL, generate_text as generate_openrouter_text
 from utils.helpers import extract_json_from_text, format_currency, validate_agent_response, with_retry
 from utils.logger import get_logger
 
@@ -122,13 +122,14 @@ class BaseAgent(ABC):
 
         parsed = extract_json_from_text(raw)
 
-        # Retry with temperature=0 if JSON parse fails
-        if parsed is None:
-            logger.warning("{} returned non-JSON. Retrying with temp=0.", self.name)
-            raw = self._generate(prompt, temperature=0.0)
+        if not validate_agent_response(parsed, self.required_keys):
+            logger.warning("{} returned invalid JSON or missing fields. Retrying.", self.name)
+            required = ", ".join(self.required_keys)
+            retry_prompt = f"{prompt}\n\nReturn exactly one JSON object with all required fields: {required}."
+            raw = self._generate(retry_prompt, temperature=0.0)
             parsed = extract_json_from_text(raw)
 
-        if parsed is None or not validate_agent_response(parsed, self.required_keys):
+        if not validate_agent_response(parsed, self.required_keys):
             logger.error("{} failed to return valid JSON after retry.", self.name)
             return self._fallback_response(raw, round_number, latency_ms)
 
@@ -141,6 +142,7 @@ class BaseAgent(ABC):
             return generate_openrouter_text(
                 prompt, model=self.model, temperature=temperature,
                 max_tokens=settings.ollama_num_predict, timeout=settings.ollama_timeout, json_output=True,
+                json_schema=self._response_schema() if self.model == NEMOTRON_MODEL else None,
             )
         if settings.active_llm_provider == "gemini":
             return generate_text(
@@ -152,6 +154,23 @@ class BaseAgent(ABC):
                 json_output=True,
             )
         return self._call_ollama(prompt, temperature)
+
+    def _response_schema(self) -> dict:
+        required = self.required_keys
+        properties = {}
+        for key in required:
+            if key == "confidence" or key.endswith("_score"):
+                properties[key] = {"type": "number"}
+            elif key in {"key_catalysts", "key_risks"}:
+                properties[key] = {"type": "array", "items": {"type": "string"}}
+            else:
+                properties[key] = {"type": "string"}
+        return {
+            "type": "object",
+            "properties": properties,
+            "required": required,
+            "additionalProperties": False,
+        }
 
     @with_retry(max_attempts=3, min_wait=2.0, max_wait=15.0, exceptions=(requests.RequestException,))
     def _call_ollama(self, prompt: str, temperature: float = 0.6) -> str:
@@ -298,12 +317,5 @@ RESPONSE FORMAT:
 You MUST respond with ONLY valid JSON. No markdown, no extra text.
 Required keys: {keys_str}
 
-Example structure:
-{{
-  "reasoning": "Your detailed reasoning here...",
-  "summary": "One paragraph summary.",
-  "confidence": 75,
-  {', '.join(f'"{k}": 70' for k in required_keys if k not in ["reasoning", "summary", "confidence"])}
-}}
 All numeric scores must be between 0 and 100.
 """

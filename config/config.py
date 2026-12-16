@@ -63,7 +63,7 @@ class Settings(BaseSettings):
 
     llm_provider: Literal["auto", "openrouter", "gemini", "ollama"] = "auto"
     openrouter_api_key: SecretStr = SecretStr("")
-    openrouter_model: str = "google/gemma-4-31b-it:free"
+    openrouter_model: str = "nvidia/nemotron-3.5-super-vl:free"
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = "gemini-2.5-flash"
 

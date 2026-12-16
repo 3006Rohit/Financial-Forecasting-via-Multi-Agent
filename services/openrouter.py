@@ -7,6 +7,9 @@ import requests
 from config.config import settings
 
 
+NEMOTRON_MODEL = "nvidia/nemotron-3.5-super-vl:free"
+
+
 def generate_text(
     prompt: str,
     *,
@@ -15,6 +18,7 @@ def generate_text(
     max_tokens: int,
     timeout: int,
     json_output: bool = False,
+    json_schema: dict | None = None,
 ) -> str:
     key = settings.openrouter_api_key.get_secret_value().strip()
     if not key:
@@ -29,8 +33,16 @@ def generate_text(
         "max_tokens": max_tokens,
         "stream": False,
     }
-    if json_output:
+    if model == NEMOTRON_MODEL:
+        payload["reasoning"] = {"enabled": False}
+    if json_schema is not None:
+        payload["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": "agent_response", "strict": True, "schema": json_schema},
+        }
+    elif json_output:
         payload["response_format"] = {"type": "json_object"}
+    if json_output or json_schema is not None:
         payload["provider"] = {"require_parameters": True}
 
     try:
