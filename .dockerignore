@@ -51,3 +51,9 @@ htmlcov/
 *.pem
 *.key
 secrets/
+
+# Local source control, frontend builds, and environment overrides
+.git
+.env.*
+**/node_modules/
+**/dist/

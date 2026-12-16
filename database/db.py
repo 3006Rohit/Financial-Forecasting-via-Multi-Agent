@@ -7,8 +7,6 @@ Features:
   - Automatic schema creation on first run
   - Save debate results
   - Retrieve prediction history
-  - Portfolio management
-  - News caching
 ==============================================================================
 """
 
@@ -17,11 +15,11 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import Any, Dict, Generator, List, Optional
 
-from sqlalchemy import create_engine, select, desc, insert, update, delete, func
+from sqlalchemy import create_engine, select, desc, insert, func
 from sqlalchemy.engine import Engine, Connection
 
 from config.config import settings
-from database.models import metadata, predictions, debate_history, news_cache, portfolio
+from database.models import metadata, predictions, debate_history
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -186,69 +184,6 @@ class DatabaseManager:
                 .order_by(debate_history.c.round_number, debate_history.c.agent_name)
             ).fetchall()
         return [dict(row._mapping) for row in rows]
-
-    # ── Portfolio ─────────────────────────────────────────────────────────────
-
-    def add_to_portfolio(self, ticker: str, company_name: str = "") -> bool:
-        """Add a ticker to the portfolio watchlist."""
-        ticker = ticker.upper()
-        try:
-            with self._conn() as conn:
-                # Upsert
-                existing = conn.execute(
-                    select(portfolio).where(portfolio.c.ticker == ticker)
-                ).fetchone()
-
-                if existing:
-                    conn.execute(
-                        update(portfolio)
-                        .where(portfolio.c.ticker == ticker)
-                        .values(is_active=True)
-                    )
-                else:
-                    conn.execute(
-                        insert(portfolio).values(ticker=ticker, company_name=company_name)
-                    )
-            logger.info("Portfolio: added {}", ticker)
-            return True
-        except Exception as exc:
-            logger.error("Portfolio add failed for {}: {}", ticker, exc)
-            return False
-
-    def remove_from_portfolio(self, ticker: str) -> bool:
-        """Deactivate a ticker in the portfolio."""
-        ticker = ticker.upper()
-        with self._conn() as conn:
-            conn.execute(
-                update(portfolio)
-                .where(portfolio.c.ticker == ticker)
-                .values(is_active=False)
-            )
-        return True
-
-    def get_portfolio(self) -> List[Dict[str, Any]]:
-        """Get all active portfolio tickers."""
-        with self._conn() as conn:
-            rows = conn.execute(
-                select(portfolio)
-                .where(portfolio.c.is_active == True)
-                .order_by(portfolio.c.added_at)
-            ).fetchall()
-        return [dict(row._mapping) for row in rows]
-
-    def update_portfolio_signal(self, ticker: str, signal: str, score: float) -> None:
-        """Update the latest signal for a portfolio ticker."""
-        from utils.helpers import utc_now
-        with self._conn() as conn:
-            conn.execute(
-                update(portfolio)
-                .where(portfolio.c.ticker == ticker.upper())
-                .values(
-                    last_signal=signal,
-                    last_score=score,
-                    last_analysed_at=utc_now(),
-                )
-            )
 
     # ── Statistics ────────────────────────────────────────────────────────────
 

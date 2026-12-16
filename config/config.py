@@ -10,9 +10,8 @@ All other modules should import from this file rather than os.environ directly.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
-from typing import List, Literal
+from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,10 +21,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ROOT_DIR: Path = Path(__file__).resolve().parent.parent
 DATA_DIR: Path = ROOT_DIR / "data"
 LOGS_DIR: Path = ROOT_DIR / "logs"
-REPORTS_DIR: Path = ROOT_DIR / "reports_output"
 
 # Ensure directories exist
-for _dir in (DATA_DIR, LOGS_DIR, REPORTS_DIR):
+for _dir in (DATA_DIR, LOGS_DIR):
     _dir.mkdir(parents=True, exist_ok=True)
 
 
@@ -100,9 +98,6 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, description="API server port")
     api_reload: bool = Field(default=False, description="Hot reload for development")
 
-    # ── Streamlit Dashboard ───────────────────────────────────────────────────
-    dashboard_port: int = Field(default=8501, description="Streamlit port")
-
     # ── Database ──────────────────────────────────────────────────────────────
     database_url: str = Field(
         default=f"sqlite:///{DATA_DIR}/debate_system.db",
@@ -126,12 +121,6 @@ class Settings(BaseSettings):
     # ── Data Settings ─────────────────────────────────────────────────────────
     price_history_days: int = Field(default=365, description="Days of historical price data")
     news_max_articles: int = Field(default=10, description="Max news articles to fetch")
-
-    # ── Supported Models ──────────────────────────────────────────────────────
-    supported_models: List[str] = Field(
-        default=["llama3.2:3b", "llama3.2", "mistral", "qwen2.5", "deepseek-r1", "gemma3"],
-        description="List of supported Ollama models",
-    )
 
     @field_validator("debate_rounds")
     @classmethod
@@ -169,11 +158,6 @@ class Settings(BaseSettings):
     @property
     def logs_dir(self) -> Path:
         return LOGS_DIR
-
-    @property
-    def reports_dir(self) -> Path:
-        return REPORTS_DIR
-
 
 # ── Singleton Settings Instance ────────────────────────────────────────────────
 settings = Settings()

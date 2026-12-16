@@ -1,49 +1,26 @@
-# ==============================================================================
-# Dockerfile — Multi-Agent Debate System
-# Multi-stage build for production deployment
-# ==============================================================================
+FROM node:22-bookworm-slim AS frontend
+WORKDIR /build
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
 
-FROM python:3.11-slim AS base
-
-# Set environment variables
+FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PYTHONFAULTHANDLER=1 \
-    PIP_NO_CACHE_DIR=off \
-    PIP_DISABLE_PIP_VERSION_CHECK=on \
-    PIP_DEFAULT_TIMEOUT=100
-
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    curl \
-    git \
-    && rm -rf /var/lib/apt/lists/*
-
-# Set working directory
+    PYTHONUNBUFFERED=1
 WORKDIR /app
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY agents/ agents/
+COPY api/ api/
+COPY config/ config/
+COPY database/ database/
+COPY debate/ debate/
+COPY graph/ graph/
+COPY services/ services/
+COPY technical/ technical/
+COPY utils/ utils/
+COPY --from=frontend /build/dist ./frontend/dist
 
-# ── Dependencies ───────────────────────────────────────────────────────────────
-FROM base AS deps
-
-COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip install -r requirements.txt
-
-# ── Final Image ────────────────────────────────────────────────────────────────
-FROM deps AS final
-
-# Copy project files
-COPY . .
-
-# Create necessary directories
-RUN mkdir -p data logs reports_output
-
-# Create .env from example if not present
-RUN if [ ! -f .env ]; then cp .env.example .env; fi
-
-# Expose ports
-EXPOSE 8000 8501
-
-# Default command: start FastAPI
+EXPOSE 8000
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

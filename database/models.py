@@ -6,8 +6,6 @@ SQLite database schema definitions using SQLAlchemy Core.
 Tables:
   - predictions:     One row per analysis run with final decision
   - debate_history:  Full debate transcript per run
-  - news_cache:      Cached news articles per ticker
-  - portfolio:       User watchlist / portfolio entries
 ==============================================================================
 """
 
@@ -23,7 +21,6 @@ from sqlalchemy import (
     DateTime,
     MetaData,
     Table,
-    create_engine,
     func,
 )
 
@@ -81,38 +78,4 @@ debate_history = Table(
     Column("raw_response", Text, default=""),
     Column("latency_ms", Float, default=0.0),
     Column("created_at", DateTime, server_default=func.now()),
-)
-
-
-# ── news_cache table ───────────────────────────────────────────────────────────
-news_cache = Table(
-    "news_cache",
-    metadata,
-    Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("ticker", String(20), nullable=False, index=True),
-    Column("article_id", String(50), nullable=False, unique=True),
-    Column("title", String(1000), default=""),
-    Column("url", String(2000), default=""),
-    Column("source", String(255), default=""),
-    Column("published_at", String(100), default=""),
-    Column("summary", Text, default=""),
-    Column("sentiment", String(20), default="NEUTRAL"),
-    Column("sentiment_score", Float, default=0.0),
-    Column("cached_at", DateTime, server_default=func.now()),
-)
-
-
-# ── portfolio table ────────────────────────────────────────────────────────────
-portfolio = Table(
-    "portfolio",
-    metadata,
-    Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("ticker", String(20), nullable=False, unique=True),
-    Column("company_name", String(255), default=""),
-    Column("added_at", DateTime, server_default=func.now()),
-    Column("last_signal", String(50), default="HOLD"),
-    Column("last_score", Float, default=50.0),
-    Column("last_analysed_at", DateTime, nullable=True),
-    Column("notes", Text, default=""),
-    Column("is_active", Boolean, default=True),
 )

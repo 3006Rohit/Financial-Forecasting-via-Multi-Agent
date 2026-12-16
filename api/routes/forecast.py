@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from fastapi import APIRouter, HTTPException, BackgroundTasks
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 
 from api.schemas import ForecastRequest, ForecastResponse, DebateRequest

@@ -39,12 +39,6 @@ class DebateRequest(BaseModel):
         return v.upper().strip()
 
 
-class PortfolioAddRequest(BaseModel):
-    """Request body for adding to portfolio"""
-    ticker: str
-    company_name: Optional[str] = ""
-
-
 # ── Response Schemas ───────────────────────────────────────────────────────────
 
 class FinalDecisionSchema(BaseModel):
@@ -116,21 +110,6 @@ class SentimentResponse(BaseModel):
     sentiment: Dict[str, Any]
     news_articles: List[Dict[str, Any]]
     error: Optional[str] = None
-
-
-class HistoryItem(BaseModel):
-    """Single item in prediction history"""
-    id: int
-    ticker: str
-    company_name: str
-    current_price: float
-    investment_signal: str
-    overall_score: float
-    risk_label: str
-    overall_confidence: float
-    model_used: str
-    created_at: Any
-    prediction_correct: Optional[bool] = None
 
 
 class HistoryResponse(BaseModel):
