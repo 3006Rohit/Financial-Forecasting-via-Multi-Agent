@@ -423,6 +423,23 @@ http://localhost:8000/docs for the API. For frontend development, run
 Vite proxies API calls to port 8000 by default. Set `FORECAST_API_URL` when
 starting Vite to point it at another backend.
 
+### Run the debate with OpenRouter free models
+
+Create a key in [OpenRouter settings](https://openrouter.ai/settings/keys)
+and configure the backend's local `.env`.
+
+```dotenv
+LLM_PROVIDER=openrouter
+OPENROUTER_API_KEY=your_openrouter_api_key
+OPENROUTER_MODEL=google/gemma-4-31b-it:free
+```
+
+Restart FastAPI and choose one debate round for the first forecast. OpenRouter
+mode accepts only model IDs ending in `:free` and has no paid fallback. The key
+stays on the backend. Free models have usage limits and can change. If a free
+model becomes unavailable, choose another [free model](https://openrouter.ai/models?pricing=free)
+with JSON response support.
+
 ### Run the debate with hosted Gemini
 
 Create a key in [Google AI Studio](https://aistudio.google.com/apikey) and set

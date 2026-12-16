@@ -61,19 +61,34 @@ class Settings(BaseSettings):
     ollama_timeout: int = Field(default=120, description="LLM request timeout in seconds")
     ollama_num_predict: int = Field(default=2048, description="Max tokens to generate")
 
-    llm_provider: Literal["auto", "gemini", "ollama"] = "auto"
+    llm_provider: Literal["auto", "openrouter", "gemini", "ollama"] = "auto"
+    openrouter_api_key: SecretStr = SecretStr("")
+    openrouter_model: str = "google/gemma-4-31b-it:free"
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = "gemini-2.5-flash"
 
     @property
-    def active_llm_provider(self) -> Literal["gemini", "ollama"]:
+    def active_llm_provider(self) -> Literal["openrouter", "gemini", "ollama"]:
         if self.llm_provider != "auto":
             return self.llm_provider
+        if self.openrouter_api_key.get_secret_value().strip():
+            return "openrouter"
         return "gemini" if self.gemini_api_key.get_secret_value().strip() else "ollama"
 
     @property
     def default_llm_model(self) -> str:
+        if self.active_llm_provider == "openrouter":
+            return self.openrouter_model
         return self.gemini_model if self.active_llm_provider == "gemini" else self.ollama_model
+
+    @property
+    def missing_llm_key(self) -> str | None:
+        provider = self.active_llm_provider
+        if provider == "openrouter" and not self.openrouter_api_key.get_secret_value().strip():
+            return "OPENROUTER_API_KEY"
+        if provider == "gemini" and not self.gemini_api_key.get_secret_value().strip():
+            return "GEMINI_API_KEY"
+        return None
 
     # ── Optional External API Keys ────────────────────────────────────────────
     alpha_vantage_api_key: str = Field(default="", description="Alpha Vantage API key")

@@ -136,11 +136,11 @@ function App() {
     setMenu(false)
   }
 
-  const provider = health?.llm_provider === 'gemini' ? 'Gemini' : 'Ollama'
+  const provider = { gemini: 'Gemini', openrouter: 'OpenRouter' }[health?.llm_provider] || 'Ollama'
   const llmStatus = health?.llm_status || health?.ollama_status
   const providerReady = llmStatus === 'configured' || llmStatus === 'connected'
   const backendStatus = health === null ? 'Checking API' : health === false ? 'API unavailable'
-    : llmStatus === 'configured' ? 'Gemini configured' : llmStatus === 'missing_key' ? 'Gemini key required'
+    : llmStatus === 'configured' ? `${provider} configured` : llmStatus === 'missing_key' ? `${provider} key required`
     : llmStatus === 'connected' ? 'Ollama connected' : 'Ollama unavailable'
   return <div className="shell">
     <aside className={menu ? 'sidebar menu-open' : 'sidebar'}>

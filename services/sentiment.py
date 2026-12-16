@@ -23,6 +23,7 @@ import requests
 
 from config.config import settings
 from services.gemini import generate_text
+from services.openrouter import generate_text as generate_openrouter_text
 from services.news import NewsArticle
 from utils.helpers import safe_float, with_retry, utc_now_str
 from utils.logger import get_logger
@@ -255,6 +256,10 @@ class SentimentService:
             f"Sentiment Summary:"
         )
         try:
+            if settings.active_llm_provider == "openrouter":
+                return generate_openrouter_text(
+                    prompt, model=settings.openrouter_model, temperature=0.3, max_tokens=512, timeout=30,
+                ).strip()
             if settings.active_llm_provider == "gemini":
                 return generate_text(
                     prompt, model=settings.gemini_model, temperature=0.3, max_tokens=2048, timeout=30,

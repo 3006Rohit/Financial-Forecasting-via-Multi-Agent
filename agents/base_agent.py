@@ -23,6 +23,7 @@ import requests
 
 from config.config import settings
 from services.gemini import generate_text
+from services.openrouter import generate_text as generate_openrouter_text
 from utils.helpers import extract_json_from_text, format_currency, validate_agent_response, with_retry
 from utils.logger import get_logger
 
@@ -136,6 +137,11 @@ class BaseAgent(ABC):
     # ── LLM Communication ─────────────────────────────────────────────────────
 
     def _generate(self, prompt: str, temperature: float) -> str:
+        if settings.active_llm_provider == "openrouter":
+            return generate_openrouter_text(
+                prompt, model=self.model, temperature=temperature,
+                max_tokens=settings.ollama_num_predict, timeout=settings.ollama_timeout, json_output=True,
+            )
         if settings.active_llm_provider == "gemini":
             return generate_text(
                 prompt,

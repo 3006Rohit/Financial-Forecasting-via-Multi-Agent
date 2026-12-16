@@ -51,8 +51,8 @@ async def lifespan(app: FastAPI):
     """Application startup and shutdown events."""
     logger.info("🚀 Starting Multi-Agent Debate System API v{}", settings.app_version)
     logger.info("   Model: {} | Rounds: {}", settings.default_llm_model, settings.debate_rounds)
-    if settings.active_llm_provider == "gemini":
-        logger.info("Gemini is the configured LLM provider.")
+    if settings.active_llm_provider != "ollama":
+        logger.info("Hosted LLM provider: {}", settings.active_llm_provider)
         yield
         return
 
@@ -127,8 +127,8 @@ def health_check():
     # Check Ollama
     provider = settings.active_llm_provider
     ollama_status = "disabled"
-    if provider == "gemini":
-        llm_status = "configured" if settings.gemini_api_key.get_secret_value().strip() else "missing_key"
+    if provider != "ollama":
+        llm_status = "missing_key" if settings.missing_llm_key else "configured"
     else:
         try:
             resp = requests.get(f"{settings.ollama_base_url}/api/tags", timeout=5)

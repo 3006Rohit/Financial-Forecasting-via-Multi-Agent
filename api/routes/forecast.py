@@ -21,6 +21,11 @@ logger = get_logger(__name__)
 router = APIRouter()
 
 
+def require_llm_configuration() -> None:
+    if key := settings.missing_llm_key:
+        raise HTTPException(status_code=503, detail=f"Set {key} in the backend environment.")
+
+
 @router.post(
     "/forecast",
     response_model=ForecastResponse,
@@ -34,12 +39,10 @@ def run_forecast(request: ForecastRequest) -> ForecastResponse:
     
     This endpoint may take 2-5 minutes depending on the LLM and number of rounds.
     """
+    require_llm_configuration()
     logger.info("POST /forecast | ticker={} | model={} | rounds={}", 
                 request.ticker, request.model, request.rounds)
     
-    if settings.active_llm_provider == "gemini" and not settings.gemini_api_key.get_secret_value().strip():
-        raise HTTPException(status_code=503, detail="Gemini requires GEMINI_API_KEY in the backend environment.")
-
     try:
         engine = DebateEngine()
         result = engine.run(
@@ -109,6 +112,7 @@ def run_debate(request: DebateRequest):
     Debate-only endpoint. Requires a market_context dict to be provided.
     Useful when you've already collected data and just want fresh agent opinions.
     """
+    require_llm_configuration()
     logger.info("POST /debate | ticker={}", request.ticker)
     
     from graph.debate_graph import build_debate_graph
